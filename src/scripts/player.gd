@@ -11,6 +11,8 @@ const bullet = preload("res://assets/images/bullet.png")
 const SPEED = 300.0
 const JUMP_VELOCITY = -400.0
 const SLOW_MOTION_SPEED = 0.25
+const AIM_ZOOM = 1.15
+const ZOOM_SPEED = 12.0
 
 var charge_time: float = 0.0
 
@@ -20,6 +22,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		charge_time = 0.0
 	if event.is_action_released("shoot"):
 		Engine.time_scale = 1.0
+
+func _process(delta: float) -> void:
+	var target := Vector2.ONE * (AIM_ZOOM if Engine.time_scale < 1.0 else 1.0)
+	var real_delta := delta / Engine.time_scale
+	if Engine.time_scale < 1.0:
+		charge_time += real_delta
+	camera.zoom = camera.zoom.lerp(target, 1.0 - exp(-ZOOM_SPEED * real_delta))
 
 func _physics_process(delta: float) -> void:
 	_aim_gun()
