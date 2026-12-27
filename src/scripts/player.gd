@@ -15,6 +15,8 @@ const AIM_ZOOM = 1.15
 const ZOOM_SPEED = 12.0
 const TOTAL_CHARGE_TIME = 0.8
 const CHARGE_CIRCLE_GAP = 4.0
+const MIN_RECOIL = 400.0
+const MAX_RECOIL = 600.0
 
 var charge_time: float = 0.0
 var is_aiming: bool = false
@@ -43,20 +45,28 @@ func _physics_process(delta: float) -> void:
 	
 	if not is_on_floor():
 		velocity += get_gravity() * delta
-		
+	
 	if Input.is_action_just_pressed("up") and is_on_floor():
 		velocity.y = JUMP_VELOCITY
-		
+	
 	var direction := Input.get_axis("left", "right")
-	if direction:
-		velocity.x = direction * SPEED
-	else:
-		velocity.x = move_toward(velocity.x, 0, SPEED)
+	velocity.x = move_toward(velocity.x, direction * SPEED, 1200.0 * delta)
 	
 	move_and_slide()
 
 func _shoot(charge: float) -> void:
-	pass
+	_aim_gun()
+	var direction := shotgun.global_position.direction_to(get_global_mouse_position())
+	if direction == Vector2.ZERO:
+		return
+	
+	var push := -direction
+	var strength := lerpf(MIN_RECOIL, MAX_RECOIL, charge)
+	
+	var against := velocity.dot(push)
+	if against < 0.0:
+		velocity -= push * against
+	velocity = velocity + push * strength
 
 func _aim_gun() -> void:
 	shotgun.look_at(get_global_mouse_position())
